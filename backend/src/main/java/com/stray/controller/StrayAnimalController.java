@@ -7,6 +7,8 @@ import com.stray.service.StrayAnimalService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.BeanUtils;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -40,8 +42,26 @@ public class StrayAnimalController {
     }
     
     @DeleteMapping("/{id}")
-    public Result<Void> deleteAnimal(@PathVariable Long id) {
-        animalService.deleteAnimal(id);
-        return Result.success("删除成功", null);
+    public ResponseEntity<Result<Void>> deleteAnimal(@PathVariable Long id) {
+        try {
+            animalService.deleteAnimal(id);
+            return ResponseEntity.ok(Result.success("删除成功", null));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Result.error(404, e.getMessage()));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Result.error(400, e.getMessage()));
+        }
+    }
+
+    @PutMapping("/{id}/mark-adopted")
+    public ResponseEntity<Result<StrayAnimal>> markAsAdopted(@PathVariable Long id) {
+        try {
+            StrayAnimal animal = animalService.markAsAdopted(id);
+            return ResponseEntity.ok(Result.success("标记已领养成功", animal));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Result.error(404, e.getMessage()));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Result.error(400, e.getMessage()));
+        }
     }
 }

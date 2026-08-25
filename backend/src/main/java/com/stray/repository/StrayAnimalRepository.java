@@ -6,4 +6,5 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface StrayAnimalRepository extends JpaRepository<StrayAnimal, Long> {
+    long countByAdoptionStatus(String adoptionStatus);
 }
