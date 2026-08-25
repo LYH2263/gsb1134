@@ -1,0 +1,17 @@
+.git
+.gitignore
+node_modules
+vendor
+dist
+build
+target
+*.log
+.DS_Store
+.idea
+.vscode
+__pycache__
+*.pyc
+.env
+README.md
+user_rule.md
+题目.md
