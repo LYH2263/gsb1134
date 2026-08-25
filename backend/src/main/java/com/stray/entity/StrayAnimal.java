@@ -37,6 +37,9 @@ public class StrayAnimal {
     @Column(columnDefinition = "TEXT")
     private String description;
     
+    @Column(name = "adoption_status", nullable = false, length = 20, columnDefinition = "VARCHAR(20) DEFAULT 'available'")
+    private String adoptionStatus = "available";
+    
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

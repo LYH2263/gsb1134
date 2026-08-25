@@ -41,7 +41,21 @@ public class StrayAnimalController {
     
     @DeleteMapping("/{id}")
     public Result<Void> deleteAnimal(@PathVariable Long id) {
-        animalService.deleteAnimal(id);
-        return Result.success("删除成功", null);
+        try {
+            animalService.deleteAnimal(id);
+            return Result.success("删除成功", null);
+        } catch (IllegalStateException | IllegalArgumentException e) {
+            return Result.error(e.getMessage());
+        }
+    }
+    
+    @PutMapping("/{id}/mark-adopted")
+    public Result<StrayAnimal> markAdopted(@PathVariable Long id) {
+        try {
+            StrayAnimal adopted = animalService.markAdopted(id);
+            return Result.success("已标记为已领养", adopted);
+        } catch (IllegalStateException | IllegalArgumentException e) {
+            return Result.error(e.getMessage());
+        }
     }
 }

@@ -35,31 +35,77 @@
         </button>
       </div>
       
+      <!-- 数量统计 -->
+      <div class="mb-6 grid grid-cols-3 gap-4">
+        <div class="bg-white rounded-xl shadow-md p-5 text-center">
+          <p class="text-3xl font-bold text-gray-800">{{ stats.total }}</p>
+          <p class="text-sm text-gray-500 mt-1">总数量</p>
+        </div>
+        <div class="bg-white rounded-xl shadow-md p-5 text-center">
+          <p class="text-3xl font-bold text-amber-500">{{ stats.available }}</p>
+          <p class="text-sm text-gray-500 mt-1">待领养</p>
+        </div>
+        <div class="bg-white rounded-xl shadow-md p-5 text-center">
+          <p class="text-3xl font-bold text-green-500">{{ stats.adopted }}</p>
+          <p class="text-sm text-gray-500 mt-1">已领养</p>
+        </div>
+      </div>
+      
+      <!-- 筛选 Tab -->
+      <div class="mb-6 flex flex-wrap gap-2">
+        <button
+          v-for="tab in tabs"
+          :key="tab.key"
+          @click="setActiveTab(tab.key)"
+          :class="[
+            'px-5 py-2 rounded-lg text-sm font-medium transition-all duration-300',
+            activeTab === tab.key
+              ? 'bg-gradient-to-r from-blue-500 to-indigo-600 text-white shadow-md'
+              : 'bg-white text-gray-600 hover:bg-gray-50 shadow-sm'
+          ]"
+        >
+          {{ tab.label }}
+        </button>
+      </div>
+      
       <!-- 加载状态 -->
       <div v-if="loading" class="flex justify-center items-center py-20">
         <LoadingSpinner />
       </div>
       
       <!-- 空状态 -->
-      <div v-else-if="animals.length === 0" class="text-center py-20">
+      <div v-else-if="filteredAnimals.length === 0" class="text-center py-20">
         <div class="text-6xl mb-4">🐕</div>
-        <p class="text-gray-500 text-lg">还没有登记的流浪动物</p>
+        <p class="text-gray-500 text-lg">{{ animals.length === 0 ? '还没有登记的流浪动物' : '该分类下暂无动物' }}</p>
       </div>
       
       <!-- 动物卡片列表 -->
       <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         <div
-          v-for="animal in animals"
+          v-for="animal in filteredAnimals"
           :key="animal.id"
           class="bg-white rounded-xl shadow-md hover:shadow-xl transform hover:-translate-y-1 transition-all duration-300 overflow-hidden animate-fade-in"
         >
           <div class="p-6">
             <div class="flex justify-between items-start mb-4">
               <div>
-                <h3 class="text-xl font-bold text-gray-800 mb-1">{{ animal.name }}</h3>
+                <div class="flex items-center gap-2 mb-1">
+                  <h3 class="text-xl font-bold text-gray-800">{{ animal.name }}</h3>
+                  <span
+                    :class="[
+                      'px-2 py-0.5 rounded-full text-xs font-medium',
+                      animal.adoptionStatus === 'adopted'
+                        ? 'bg-green-100 text-green-700'
+                        : 'bg-amber-100 text-amber-700'
+                    ]"
+                  >
+                    {{ animal.adoptionStatus === 'adopted' ? '已领养' : '待领养' }}
+                  </span>
+                </div>
                 <p class="text-sm text-gray-500">{{ formatDate(animal.createdAt) }}</p>
               </div>
               <button
+                v-if="animal.adoptionStatus !== 'adopted'"
                 @click="confirmDelete(animal)"
                 class="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors duration-300"
                 title="删除"
@@ -100,6 +146,16 @@
                 <p class="text-gray-700 text-xs">{{ animal.description }}</p>
               </div>
             </div>
+            
+            <!-- 领养操作 -->
+            <div v-if="animal.adoptionStatus !== 'adopted'" class="mt-4 pt-4 border-t border-gray-100">
+              <button
+                @click="handleMarkAdopted(animal)"
+                class="w-full px-4 py-2 bg-gradient-to-r from-green-500 to-emerald-600 text-white text-sm font-medium rounded-lg hover:from-green-600 hover:to-emerald-700 transition-all duration-300 shadow-sm"
+              >
+                标记已领养
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -120,7 +176,8 @@
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/store/auth'
-import { getAnimals, deleteAnimal } from '@/api/animal'
+import { getAnimals, deleteAnimal, markAdopted } from '@/api/animal'
+import { useAnimalFilter } from '@/composables/useAnimalFilter'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import LoadingSpinner from '@/components/LoadingSpinner.vue'
 import Toast from '@/components/Toast.vue'
@@ -132,6 +189,9 @@ const loading = ref(false)
 const confirmDialog = ref(null)
 const toast = ref(null)
 const animalToDelete = ref(null)
+
+// 筛选与统计逻辑封装在 composable 中，本组件仅负责调用
+const { activeTab, tabs, filteredAnimals, stats, setActiveTab } = useAnimalFilter(animals)
 
 const fetchAnimals = async () => {
   loading.value = true
@@ -164,6 +224,22 @@ const handleDelete = async () => {
     if (result.code === 200) {
       toast.value.show('删除成功', 'success')
       fetchAnimals()
+    } else {
+      toast.value.show(result.message, 'error')
+    }
+  } catch (error) {
+    toast.value.show(error.message, 'error')
+  }
+}
+
+const handleMarkAdopted = async (animal) => {
+  try {
+    const result = await markAdopted(animal.id)
+    if (result.code === 200) {
+      toast.value.show('已标记为已领养', 'success')
+      fetchAnimals()
+    } else {
+      toast.value.show(result.message, 'error')
     }
   } catch (error) {
     toast.value.show(error.message, 'error')
