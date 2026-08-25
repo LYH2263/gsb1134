@@ -39,9 +39,28 @@ public class StrayAnimalController {
         return Result.success("登记成功", saved);
     }
     
+    @PutMapping("/{id}/mark-adopted")
+    public Result<StrayAnimal> markAdopted(@PathVariable Long id) {
+        return animalService.getAnimalById(id)
+                .map(animal -> {
+                    if ("adopted".equals(animal.getAdoptionStatus())) {
+                        return Result.<StrayAnimal>error("该动物已是已领养状态，领养状态不可回退");
+                    }
+                    return Result.success("标记领养成功", animalService.markAdopted(animal));
+                })
+                .orElse(Result.error("未找到该动物记录"));
+    }
+    
     @DeleteMapping("/{id}")
     public Result<Void> deleteAnimal(@PathVariable Long id) {
-        animalService.deleteAnimal(id);
-        return Result.success("删除成功", null);
+        return animalService.getAnimalById(id)
+                .map(animal -> {
+                    if ("adopted".equals(animal.getAdoptionStatus())) {
+                        return Result.<Void>error("该动物已被领养，禁止删除其记录");
+                    }
+                    animalService.deleteAnimal(id);
+                    return Result.<Void>success("删除成功", null);
+                })
+                .orElse(Result.error("未找到该动物记录"));
     }
 }

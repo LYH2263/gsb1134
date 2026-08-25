@@ -72,8 +72,17 @@ public class StrayAnimalService {
     
     @Transactional
     public StrayAnimal createAnimal(StrayAnimal animal) {
+        animal.setAdoptionStatus("available");
         StrayAnimal saved = animalRepository.save(animal);
         log.info("登记新的流浪动物: {}", saved.getName());
+        return saved;
+    }
+    
+    @Transactional
+    public StrayAnimal markAdopted(StrayAnimal animal) {
+        animal.setAdoptionStatus("adopted");
+        StrayAnimal saved = animalRepository.save(animal);
+        log.info("动物标记为已领养: ID={}, 名称={}", saved.getId(), saved.getName());
         return saved;
     }
     
