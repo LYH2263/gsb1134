@@ -1,6 +1,7 @@
 package com.stray.service;
 
 import com.stray.entity.StrayAnimal;
+import com.stray.exception.BusinessException;
 import com.stray.repository.StrayAnimalRepository;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
@@ -72,14 +73,35 @@ public class StrayAnimalService {
     
     @Transactional
     public StrayAnimal createAnimal(StrayAnimal animal) {
+        if (animal.getAdoptionStatus() == null || animal.getAdoptionStatus().isBlank()) {
+            animal.setAdoptionStatus(StrayAnimal.STATUS_AVAILABLE);
+        }
         StrayAnimal saved = animalRepository.save(animal);
         log.info("登记新的流浪动物: {}", saved.getName());
         return saved;
     }
-    
+
+    @Transactional
+    public StrayAnimal markAdopted(Long id) {
+        StrayAnimal animal = animalRepository.findById(id)
+                .orElseThrow(() -> new BusinessException("未找到该动物记录"));
+        if (StrayAnimal.STATUS_ADOPTED.equals(animal.getAdoptionStatus())) {
+            throw new BusinessException("该动物已被领养，领养状态不可回退");
+        }
+        animal.setAdoptionStatus(StrayAnimal.STATUS_ADOPTED);
+        StrayAnimal saved = animalRepository.save(animal);
+        log.info("标记流浪动物已领养: ID={}, 名称={}", id, saved.getName());
+        return saved;
+    }
+
     @Transactional
     public void deleteAnimal(Long id) {
-        animalRepository.deleteById(id);
+        StrayAnimal animal = animalRepository.findById(id)
+                .orElseThrow(() -> new BusinessException("未找到该动物记录，无法删除"));
+        if (StrayAnimal.STATUS_ADOPTED.equals(animal.getAdoptionStatus())) {
+            throw new BusinessException("已领养的动物记录禁止删除");
+        }
+        animalRepository.delete(animal);
         log.info("删除流浪动物记录: ID={}", id);
     }
 }

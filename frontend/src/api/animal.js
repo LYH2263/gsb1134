@@ -12,6 +12,10 @@ export const createAnimal = (data) => {
   return api.post('/animals', data)
 }
 
+export const markAnimalAdopted = (id) => {
+  return api.put(`/animals/${id}/mark-adopted`)
+}
+
 export const deleteAnimal = (id) => {
   return api.delete(`/animals/${id}`)
 }
