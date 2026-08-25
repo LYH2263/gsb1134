@@ -10,6 +10,10 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "stray_animals")
 public class StrayAnimal {
+
+    public static final String STATUS_AVAILABLE = "available";
+    public static final String STATUS_ADOPTED = "adopted";
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -40,4 +44,7 @@ public class StrayAnimal {
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    @Column(name = "adoption_status", nullable = false, length = 20)
+    private String adoptionStatus = STATUS_AVAILABLE;
 }

@@ -39,6 +39,12 @@ public class StrayAnimalController {
         return Result.success("登记成功", saved);
     }
     
+    @PutMapping("/{id}/mark-adopted")
+    public Result<StrayAnimal> markAdopted(@PathVariable Long id) {
+        StrayAnimal animal = animalService.markAdopted(id);
+        return Result.success("标记领养成功", animal);
+    }
+
     @DeleteMapping("/{id}")
     public Result<Void> deleteAnimal(@PathVariable Long id) {
         animalService.deleteAnimal(id);
