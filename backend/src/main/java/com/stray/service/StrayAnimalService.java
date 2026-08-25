@@ -79,7 +79,25 @@ public class StrayAnimalService {
     
     @Transactional
     public void deleteAnimal(Long id) {
+        StrayAnimal animal = animalRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("未找到该动物记录"));
+        if ("adopted".equals(animal.getAdoptionStatus())) {
+            throw new IllegalStateException("已领养的动物记录禁止删除");
+        }
         animalRepository.deleteById(id);
         log.info("删除流浪动物记录: ID={}", id);
+    }
+
+    @Transactional
+    public StrayAnimal markAsAdopted(Long id) {
+        StrayAnimal animal = animalRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("未找到该动物记录"));
+        if ("adopted".equals(animal.getAdoptionStatus())) {
+            throw new IllegalStateException("该动物已被领养，不可重复操作");
+        }
+        animal.setAdoptionStatus("adopted");
+        StrayAnimal saved = animalRepository.save(animal);
+        log.info("标记流浪动物已领养: ID={}, name={}", id, saved.getName());
+        return saved;
     }
 }
